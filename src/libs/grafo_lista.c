@@ -114,6 +114,7 @@ void imprimir_lista_dot(GrafoLista *grafo, char* output_path){
     FILE* fp = abrir_arquivo_saida(output_path);
     if(!fp) return;
     dot_iniciar_grafo(fp, "GrafoLista", 0);
+    fprintf(fp, "  graph [overlap=prism, sep=\"+12\", K=2.0, repulsiveforce=2.0];\n");
     // Define todos os vértices pelo código da estação
     for(unsigned int i = 0; i < grafo->qtd_no; i++){
         dot_escrever_vertice_padrao(fp, grafo->lista[i]->dados->code);

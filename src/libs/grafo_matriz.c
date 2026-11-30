@@ -156,6 +156,7 @@ void imprimir_matriz_dot(GrafoMatriz *grafo,char* output_path){
     if(!fp) return;
 
     dot_iniciar_grafo(fp, "GrafoMatriz", 0);
+    fprintf(fp, "  graph [overlap=prism, sep=\"+12\", K=2.0, repulsiveforce=2.0];\n");
     // Declara os vértices usando apenas o código da estação
     for(int i = 0; i < grafo->qtd_estacoes; i++){
         dot_escrever_vertice_padrao(fp, grafo->dados_estacao[i]->code);

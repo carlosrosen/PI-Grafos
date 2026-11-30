@@ -254,9 +254,16 @@ static int gerar_dot_biconexo(const AcessoGrafo *acesso, const ResultadoBiconexo
 
     const ComponenteBiconexo *comp = &resultado->componentes[idx_comp];
     unsigned char *presente = (unsigned char *)calloc((size_t)n, sizeof(unsigned char));
-    if (presente == NULL) {
+    unsigned char *externo_declarado = (unsigned char *)calloc((size_t)n, sizeof(unsigned char));
+    int *vizinho_externo = (int *)malloc((size_t)n * sizeof(int));
+    if (presente == NULL || externo_declarado == NULL || vizinho_externo == NULL) {
+        free(presente);
+        free(externo_declarado);
+        free(vizinho_externo);
         return 0;
     }
+
+    for (int i = 0; i < n; i++) vizinho_externo[i] = -1;
 
     for (int i = 0; i < comp->qtd_arestas; i++) {
         int u = comp->arestas[i].u;
@@ -268,6 +275,8 @@ static int gerar_dot_biconexo(const AcessoGrafo *acesso, const ResultadoBiconexo
     FILE *fp = abrir_arquivo_saida(caminho_dot);
     if (fp == NULL) {
         free(presente);
+        free(externo_declarado);
+        free(vizinho_externo);
         return 0;
     }
 
@@ -277,7 +286,22 @@ static int gerar_dot_biconexo(const AcessoGrafo *acesso, const ResultadoBiconexo
         if (!presente[i]) continue;
         const char *code = acesso->obter_dados_estacao(acesso->grafo, i)->code;
         if (resultado->articulacoes[i]) {
+            CursorVizinhos cursor;
             dot_escrever_vertice_destaque(fp, code, "red", "darkred", "white");
+
+            for (int v = acesso->iniciar_vizinhos(acesso->grafo, i, &cursor);
+                 v >= 0;
+                 v = acesso->proximo_vizinho(acesso->grafo, i, &cursor)) {
+                if (!presente[v]) {
+                    vizinho_externo[i] = v;
+                    if (!externo_declarado[v]) {
+                        const char *code_ext = acesso->obter_dados_estacao(acesso->grafo, v)->code;
+                        dot_escrever_vertice_destaque(fp, code_ext, "lightgray", "gray", "black");
+                        externo_declarado[v] = 1;
+                    }
+                    break;
+                }
+            }
         } else {
             dot_escrever_vertice_padrao(fp, code);
         }
@@ -292,10 +316,19 @@ static int gerar_dot_biconexo(const AcessoGrafo *acesso, const ResultadoBiconexo
         dot_escrever_aresta(fp, code_u, code_v, 0, NULL, NULL, NULL);
     }
 
+    for (int i = 0; i < n; i++) {
+        if (!presente[i] || vizinho_externo[i] < 0) continue;
+        const char *code = acesso->obter_dados_estacao(acesso->grafo, i)->code;
+        const char *code_ext = acesso->obter_dados_estacao(acesso->grafo, vizinho_externo[i])->code;
+        dot_escrever_aresta(fp, code, code_ext, 0, "dashed", "gray", NULL);
+    }
+
     dot_finalizar_grafo(fp);
     fclose(fp);
 
     free(presente);
+    free(externo_declarado);
+    free(vizinho_externo);
     return 1;
 }
 
