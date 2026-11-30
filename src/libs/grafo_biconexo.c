@@ -1,5 +1,6 @@
 #include "grafo_biconexo.h"
 #include "acesso_grafo.h"
+#include "exportacao_dot.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -195,7 +196,7 @@ ResultadoBiconexo* encontrar_biconexos(GrafoMatriz* grafo){
 static void exportar_componentes_biconexos(const AcessoGrafo* acesso, ResultadoBiconexo* resultado, char* output_path, const char* representacao){
     if(!acesso || !acesso->grafo || !resultado || !output_path) return;
 
-    FILE* fp = fopen(output_path, "w");
+    FILE* fp = abrir_arquivo_saida(output_path);
 
     if(!fp){
         perror("Falha ao abrir arquivo de saida dos componentes biconexos");
@@ -223,7 +224,7 @@ static void exportar_componentes_biconexos(const AcessoGrafo* acesso, ResultadoB
 static void exportar_vertices_articulacao(const AcessoGrafo* acesso, ResultadoBiconexo* resultado, char* output_path, const char* representacao){
     if(!acesso || !acesso->grafo || !resultado || !output_path) return;
 
-    FILE* fp = fopen(output_path, "w");
+    FILE* fp = abrir_arquivo_saida(output_path);
 
     if(!fp){
         perror("Falha ao abrir arquivo de saida dos vertices de articulacao");

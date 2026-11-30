@@ -22,6 +22,7 @@ typedef struct AcessoGrafo{
     DadosEstacao* (*obter_dados_estacao)(void *grafo, int indice);
     int (*iniciar_vizinhos)(void *grafo, int u, CursorVizinhos *cursor);
     int (*proximo_vizinho)(void *grafo, int u, CursorVizinhos *cursor);
+    double (*obter_peso_aresta)(void *grafo, int u, int v);
 } AcessoGrafo;
 
 // Adaptadores finos de cada representacao.

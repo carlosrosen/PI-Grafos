@@ -38,6 +38,13 @@ void imprimir_resultado_dijkstra_matriz(GrafoMatriz *grafo, ResultadoDijkstra *r
 void exportar_resultado_dijkstra_lista(GrafoLista *grafo, ResultadoDijkstra *resultado, char *output_path);
 void exportar_resultado_dijkstra_matriz(GrafoMatriz *grafo, ResultadoDijkstra *resultado, char *output_path);
 
+int exportar_dijkstra_dot_lista(GrafoLista *grafo, ResultadoDijkstra *resultado, const char *output_path);
+int exportar_dijkstra_dot_matriz(GrafoMatriz *grafo, ResultadoDijkstra *resultado, const char *output_path);
+
+/* Exporta rota padrao de demonstracao (AAP -> ABD) em .txt e .dot. */
+int exportar_dijkstra_padrao_lista(GrafoLista *grafo);
+int exportar_dijkstra_padrao_matriz(GrafoMatriz *grafo);
+
 void liberar_resultado_dijkstra(ResultadoDijkstra **resultado);
 
 #endif

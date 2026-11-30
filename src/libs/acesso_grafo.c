@@ -37,6 +37,17 @@ static int iniciar_vizinhos_lista(void* grafo_generico, int u, CursorVizinhos* c
     return proximo_vizinho_lista(grafo_generico, u, cursor);
 }
 
+static double obter_peso_aresta_lista(void* grafo_generico, int u, int v){
+    GrafoLista* grafo = (GrafoLista*)grafo_generico;
+    if(grafo == NULL || u < 0 || u >= (int)grafo->qtd_no || v < 0 || v >= (int)grafo->qtd_no){
+        return 0.0;
+    }
+    for(No* no = grafo->lista[u]->proximo; no != NULL; no = no->proximo){
+        if(no->vertice - 1 == v) return no->peso;
+    }
+    return 0.0;
+}
+
 AcessoGrafo criar_acesso_lista(GrafoLista* grafo){
     AcessoGrafo acesso = {
         .grafo = grafo,
@@ -44,6 +55,7 @@ AcessoGrafo criar_acesso_lista(GrafoLista* grafo){
         .obter_dados_estacao = obter_dados_estacao_lista,
         .iniciar_vizinhos = iniciar_vizinhos_lista,
         .proximo_vizinho = proximo_vizinho_lista,
+        .obter_peso_aresta = obter_peso_aresta_lista,
     };
     return acesso;
 }
@@ -77,6 +89,14 @@ static int iniciar_vizinhos_matriz(void* grafo_generico, int u, CursorVizinhos* 
     return proximo_vizinho_matriz(grafo_generico, u, cursor);
 }
 
+static double obter_peso_aresta_matriz(void* grafo_generico, int u, int v){
+    GrafoMatriz* grafo = (GrafoMatriz*)grafo_generico;
+    if(grafo == NULL || u < 0 || u >= grafo->qtd_estacoes || v < 0 || v >= grafo->qtd_estacoes){
+        return 0.0;
+    }
+    return grafo->matriz[u][v];
+}
+
 AcessoGrafo criar_acesso_matriz(GrafoMatriz* grafo){
     AcessoGrafo acesso = {
         .grafo = grafo,
@@ -84,6 +104,7 @@ AcessoGrafo criar_acesso_matriz(GrafoMatriz* grafo){
         .obter_dados_estacao = obter_dados_estacao_matriz,
         .iniciar_vizinhos = iniciar_vizinhos_matriz,
         .proximo_vizinho = proximo_vizinho_matriz,
+        .obter_peso_aresta = obter_peso_aresta_matriz,
     };
     return acesso;
 }

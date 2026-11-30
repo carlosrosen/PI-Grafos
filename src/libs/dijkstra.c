@@ -1,5 +1,6 @@
 #include "dijkstra.h"
 #include "acesso_grafo.h"
+#include "exportacao_dot.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -379,7 +380,7 @@ void imprimir_resultado_dijkstra_matriz(GrafoMatriz *grafo, ResultadoDijkstra *r
 }
 
 void exportar_resultado_dijkstra_lista(GrafoLista *grafo, ResultadoDijkstra *resultado, char *output_path){
-    FILE *saida = fopen(output_path, "w");
+    FILE *saida = abrir_arquivo_saida(output_path);
     if (saida == NULL){
         perror("Falha ao abrir arquivo de saida do Dijkstra (lista)");
         return;
@@ -390,13 +391,69 @@ void exportar_resultado_dijkstra_lista(GrafoLista *grafo, ResultadoDijkstra *res
 }
 
 void exportar_resultado_dijkstra_matriz(GrafoMatriz *grafo, ResultadoDijkstra *resultado, char *output_path){
-    FILE *saida = fopen(output_path, "w");
+    FILE *saida = abrir_arquivo_saida(output_path);
     if (saida == NULL){
         perror("Falha ao abrir arquivo de saida do Dijkstra (matriz)");
         return;
     }
     escrever_resultado_matriz(saida, grafo, resultado);
     fclose(saida);
+}
+
+static int exportar_dijkstra_dot_com_acesso(const AcessoGrafo *acesso,
+                                            ResultadoDijkstra *resultado,
+                                            const char *output_path){
+    if (acesso == NULL || acesso->grafo == NULL || resultado == NULL || output_path == NULL){
+        return 0;
+    }
+    if (!resultado->encontrado || resultado->tamanho_caminho <= 0){
+        return 0;
+    }
+
+    FILE *fp = abrir_arquivo_saida(output_path);
+    if (fp == NULL) return 0;
+
+    dot_iniciar_grafo(fp, "RotaDijkstra", 1);
+
+    for (int i = 0; i < resultado->tamanho_caminho; i++){
+        int v = resultado->caminho[i];
+        const char *code = acesso->obter_dados_estacao(acesso->grafo, v)->code;
+        if (i == 0){
+            dot_escrever_vertice_destaque(fp, code, "lightgreen", "darkgreen", "black");
+        } else if (i == resultado->tamanho_caminho - 1){
+            dot_escrever_vertice_destaque(fp, code, "lightblue", "darkblue", "black");
+        } else {
+            dot_escrever_vertice_padrao(fp, code);
+        }
+    }
+
+    fprintf(fp, "\n");
+    for (int i = 0; i + 1 < resultado->tamanho_caminho; i++){
+        int u = resultado->caminho[i];
+        int v = resultado->caminho[i + 1];
+        const char *code_u = acesso->obter_dados_estacao(acesso->grafo, u)->code;
+        const char *code_v = acesso->obter_dados_estacao(acesso->grafo, v)->code;
+        double peso = acesso->obter_peso_aresta(acesso->grafo, u, v);
+        char rotulo[32];
+        snprintf(rotulo, sizeof(rotulo), "%.2f", peso);
+        dot_escrever_aresta(fp, code_u, code_v, 1, NULL, "blue", rotulo);
+    }
+
+    dot_finalizar_grafo(fp);
+    fclose(fp);
+    return 1;
+}
+
+int exportar_dijkstra_dot_lista(GrafoLista *grafo, ResultadoDijkstra *resultado, const char *output_path){
+    if (grafo == NULL) return 0;
+    AcessoGrafo acesso = criar_acesso_lista(grafo);
+    return exportar_dijkstra_dot_com_acesso(&acesso, resultado, output_path);
+}
+
+int exportar_dijkstra_dot_matriz(GrafoMatriz *grafo, ResultadoDijkstra *resultado, const char *output_path){
+    if (grafo == NULL) return 0;
+    AcessoGrafo acesso = criar_acesso_matriz(grafo);
+    return exportar_dijkstra_dot_com_acesso(&acesso, resultado, output_path);
 }
 
 void liberar_resultado_dijkstra(ResultadoDijkstra **resultado){
@@ -424,10 +481,25 @@ static int imprimir_rota_por_codigo(void *grafo, TipoGrafo tipo, int qtd_vertice
     resultado = executar_dijkstra(grafo, tipo, qtd_vertices, origem, destino);
     if (resultado == NULL) return -1;
 
+    const char *subpasta = subpasta_representacao(tipo == TIPO_GRAFO_LISTA);
+    char txt_path[256];
+    char dot_path[256];
+    snprintf(txt_path, sizeof(txt_path), "output/%s/dijkstra/rota_%s_%s.txt",
+             subpasta, origem_codigo, destino_codigo);
+    snprintf(dot_path, sizeof(dot_path), "output/%s/dijkstra/rota_%s_%s.dot",
+             subpasta, origem_codigo, destino_codigo);
+
     if (tipo == TIPO_GRAFO_LISTA){
         imprimir_resultado_dijkstra_lista((GrafoLista *)grafo, resultado);
+        exportar_resultado_dijkstra_lista((GrafoLista *)grafo, resultado, txt_path);
     } else {
         imprimir_resultado_dijkstra_matriz((GrafoMatriz *)grafo, resultado);
+        exportar_resultado_dijkstra_matriz((GrafoMatriz *)grafo, resultado, txt_path);
+    }
+
+    printf("\nArquivos gerados (%s):\n  %s\n", subpasta, txt_path);
+    if (resultado->encontrado && exportar_dijkstra_dot_com_acesso(&acesso, resultado, dot_path)){
+        printf("  %s\n", dot_path);
     }
 
     liberar_resultado_dijkstra(&resultado);
@@ -442,4 +514,12 @@ int imprimir_rota_por_codigo_lista(GrafoLista *grafo, const char *origem, const 
 int imprimir_rota_por_codigo_matriz(GrafoMatriz *grafo, const char *origem, const char *destino){
     if (grafo == NULL) return -1;
     return imprimir_rota_por_codigo(grafo, TIPO_GRAFO_MATRIZ, grafo->qtd_estacoes, origem, destino);
+}
+
+int exportar_dijkstra_padrao_lista(GrafoLista *grafo){
+    return imprimir_rota_por_codigo_lista(grafo, "AAP", "ABD") == 1;
+}
+
+int exportar_dijkstra_padrao_matriz(GrafoMatriz *grafo){
+    return imprimir_rota_por_codigo_matriz(grafo, "AAP", "ABD") == 1;
 }
