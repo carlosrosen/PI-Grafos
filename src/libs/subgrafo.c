@@ -2,6 +2,7 @@
 
 #include "acesso_grafo.h"
 #include "exportacao_dot.h"
+#include "medicao.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -310,7 +311,9 @@ GrafoMatriz *construir_subgrafo_matriz(GrafoMatriz *grafo, const int *indices, i
 }
 
 static int selecionar_bfs(const AcessoGrafo *acesso, int origem, int raio,
-                          int **indices_out, int *qtd_out) {
+                          int **indices_out, int *qtd_out,
+                          const char *representacao) {
+    double inicio = medicao_agora_ms();
     int n = acesso->qtd_vertices;
     int *dist = (int *)malloc((size_t)n * sizeof(int));
     int *fila = (int *)malloc((size_t)n * sizeof(int));
@@ -344,6 +347,10 @@ static int selecionar_bfs(const AcessoGrafo *acesso, int origem, int raio,
             }
         }
     }
+
+    double tempo = medicao_agora_ms() - inicio;
+    medicao_registrar("BFS (subgrafo)", representacao, "subgrafo", tempo,
+                      (size_t)n * 3 * sizeof(int));
 
     free(dist);
     free(fila);
@@ -409,8 +416,7 @@ static int selecionar_codigos(const AcessoGrafo *acesso, const char *texto,
     return 1;
 }
 
-static int exportar_subgrafo_indices_lista(GrafoLista *grafo, const int *indices,
-                                           int qtd_indices, const char *nome_base) {
+static int exportar_subgrafo_indices_lista(GrafoLista *grafo, const int *indices, int qtd_indices, const char *nome_base) {
     char txt_path[TAMANHO_CAMINHO];
     char dot_path[TAMANHO_CAMINHO];
 
@@ -475,7 +481,7 @@ int exportar_subgrafo_por_estacao_lista(GrafoLista *grafo, const char *codigo_ce
 
     int *indices = NULL;
     int qtd = 0;
-    if (!selecionar_bfs(&acesso, origem, raio, &indices, &qtd)) {
+    if (!selecionar_bfs(&acesso, origem, raio, &indices, &qtd, "lista")) {
         printf("\nFalha ao coletar vizinhanca da estacao '%s'.\n", codigo_central);
         return 0;
     }
@@ -501,7 +507,7 @@ int exportar_subgrafo_por_estacao_matriz(GrafoMatriz *grafo, const char *codigo_
 
     int *indices = NULL;
     int qtd = 0;
-    if (!selecionar_bfs(&acesso, origem, raio, &indices, &qtd)) {
+    if (!selecionar_bfs(&acesso, origem, raio, &indices, &qtd, "matriz")) {
         printf("\nFalha ao coletar vizinhanca da estacao '%s'.\n", codigo_central);
         return 0;
     }

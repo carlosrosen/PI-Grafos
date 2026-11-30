@@ -1,6 +1,7 @@
 #include "dijkstra.h"
 #include "acesso_grafo.h"
 #include "exportacao_dot.h"
+#include "medicao.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -248,6 +249,7 @@ static ResultadoDijkstra *executar_dijkstra(
         return criar_resultado(origem, destino, 0);
     }
 
+    double inicio = medicao_agora_ms();
     EstadoDijkstra *estado = criar_estado(quantidade_vertices);
     if (estado == NULL) return NULL;
 
@@ -294,8 +296,19 @@ static ResultadoDijkstra *executar_dijkstra(
         }
     }
 
+    double tempo = medicao_agora_ms() - inicio;
+    size_t memoria = sizeof(EstadoDijkstra)
+                   + (size_t)quantidade_vertices * (sizeof(double) + 2 * sizeof(int))
+                   + sizeof(MinHeap)
+                   + (size_t)heap->capacidade * sizeof(NoHeap)
+                   + sizeof(ResultadoDijkstra)
+                   + (resultado != NULL ? (size_t)resultado->tamanho_caminho * sizeof(int) : 0);
+
     liberar_estado(estado);
     liberar_heap(heap);
+
+    medicao_registrar("Dijkstra", tipo == TIPO_GRAFO_LISTA ? "lista" : "matriz",
+                      "dijkstra", tempo, memoria);
     return resultado;
 }
 
@@ -489,6 +502,7 @@ static int imprimir_rota_por_codigo(void *grafo, TipoGrafo tipo, int qtd_vertice
     snprintf(dot_path, sizeof(dot_path), "output/%s/dijkstra/rota_%s_%s.dot",
              subpasta, origem_codigo, destino_codigo);
 
+    printf("\n");
     if (tipo == TIPO_GRAFO_LISTA){
         imprimir_resultado_dijkstra_lista((GrafoLista *)grafo, resultado);
         exportar_resultado_dijkstra_lista((GrafoLista *)grafo, resultado, txt_path);
