@@ -1,5 +1,6 @@
 #include "pontes.h"
 #include "acesso_grafo.h"
+#include "exportacao_dot.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -146,7 +147,7 @@ void imprimir_pontes_matriz(GrafoMatriz *grafo, ListaPontes *pontes) {
 static void exportar_pontes(const AcessoGrafo *acesso, ListaPontes *pontes, char *output_path, const char *representacao) {
     if (!acesso || !acesso->grafo || !pontes || !output_path) return;
 
-    FILE *fp = fopen(output_path, "w"); /* "w" apaga o conteudo anterior */
+    FILE *fp = abrir_arquivo_saida(output_path); /* "w" apaga o conteudo anterior */
     if (fp == NULL) {
         perror("Falha ao abrir arquivo de saida das pontes");
         return;

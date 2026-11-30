@@ -1,5 +1,6 @@
 #include "../../include/grafo_lista.h"
 #include "../../include/aux_functions.h"
+#include "../../include/exportacao_dot.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -86,7 +87,7 @@ void exibir_lista(GrafoLista* grafo){
 // Escreve a lista de adjacência em formato texto em um arquivo em disco
 void imprimir_lista(GrafoLista *grafo, char* output_path){
     if(!grafo) return;
-    FILE* fp = fopen(output_path, "w");
+    FILE* fp = abrir_arquivo_saida(output_path);
     if(!fp){
         fprintf(stderr, "Erro ao abrir o arquivo %s\n", output_path);
         return;
@@ -107,25 +108,27 @@ void imprimir_lista(GrafoLista *grafo, char* output_path){
 }
 
 
-// Exporta a estrutura do grafo no formato Graphviz (.dot) para visualização em diagramas
+// Exporta a estrutura do grafo no formato Graphviz (.dot) usando apenas o codigo das estacoes
 void imprimir_lista_dot(GrafoLista *grafo, char* output_path){
     if(!grafo) return;
-    FILE* fp = fopen(output_path, "w");
+    FILE* fp = abrir_arquivo_saida(output_path);
     if(!fp) return;
-    fprintf(fp, "graph G1{\n");
-    // Define todos os vértices
+    dot_iniciar_grafo(fp, "GrafoLista", 0);
+    fprintf(fp, "  graph [overlap=prism, sep=\"+12\", K=2.0, repulsiveforce=2.0];\n");
+    // Define todos os vértices pelo código da estação
     for(unsigned int i = 0; i < grafo->qtd_no; i++){
-        int vertice = grafo->lista[i]->vertice;
-        fprintf(fp, "\t%d [shape=\"circle\"]\n", vertice);
+        dot_escrever_vertice_padrao(fp, grafo->lista[i]->dados->code);
     }
     fprintf(fp, "\n");
-    // Define todas as arestas direcionadas
+    // Define todas as arestas sem duplicação (grafo não-direcionado)
     for(unsigned int i = 0; i < grafo->qtd_arestas; i++){
-        int vertice_source = grafo->arestas[i]->source->vertice;
-        int vertice_target = grafo->arestas[i]->target->vertice;
-        fprintf(fp,"\t%d -- %d\n", vertice_source, vertice_target);
+        No *src = grafo->arestas[i]->source;
+        No *dst = grafo->arestas[i]->target;
+        if(src->vertice < dst->vertice){
+            dot_escrever_aresta(fp, src->dados->code, dst->dados->code, 0, NULL, NULL, NULL);
+        }
     }
-    fprintf(fp, "\n}");
+    dot_finalizar_grafo(fp);
     fclose(fp);
 }
 
@@ -388,10 +391,10 @@ No* get_station(No** stations, int stations_length, char *code){
 void exportar_estrutura_lista(GrafoLista *grafo){
     if(grafo == NULL) return;
 
-    imprimir_lista(grafo, "output/lista.txt");
-    imprimir_lista_dot(grafo, "output/grafo_com_arestas_duplicadas.dot");
+    imprimir_lista(grafo, "output/lista/estrutura/lista.txt");
+    imprimir_lista_dot(grafo, "output/lista/estrutura/estrutura.dot");
 
     printf("\nEstrutura da lista exportada para:\n");
-    printf("  output/lista.txt\n");
-    printf("  output/grafo_com_arestas_duplicadas.dot\n");
+    printf("  output/lista/estrutura/lista.txt\n");
+    printf("  output/lista/estrutura/estrutura.dot\n");
 }

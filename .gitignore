@@ -59,6 +59,7 @@ dkms.conf
 build
 
 # output files
+output/*
 output/lista.txt
 output/matriz.txt
 output/pontes_lista.txt

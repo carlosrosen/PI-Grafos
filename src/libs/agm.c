@@ -1,13 +1,9 @@
 #include "agm.h"
+#include "exportacao_dot.h"
 
-#include <errno.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#ifdef _WIN32
-#include <direct.h>
-#else
-#endif
 
 #define LINHA_CSV 512
 
@@ -139,20 +135,29 @@ int executar_agm_matriz(const char *bairros_path, const char *tuneis_path,
     return sucesso;
 }
 
-static int criar_diretorio_output(void) {
-#ifdef _WIN32
-    int status = _mkdir("output");
-#else
-    int status = mkdir("output", 0777);
-#endif
-    return status == 0 || errno == EEXIST;
+static int adicionar_unico(char lista[][32], int *qtd, int max_itens, const char *valor) {
+    for (int i = 0; i < *qtd; i++) {
+        if (strcmp(lista[i], valor) == 0) return 0;
+    }
+    if (*qtd >= max_itens) return 0;
+    snprintf(lista[*qtd], 32, "%s", valor);
+    (*qtd)++;
+    return 1;
+}
+
+static void id_no_agm(const char *codigo, const char *ancora, char *destino, size_t tamanho) {
+    if (strcmp(codigo, "NETWORK") == 0 && ancora != NULL && ancora[0] != '\0') {
+        snprintf(destino, tamanho, "NETWORK_%s", ancora);
+    } else {
+        snprintf(destino, tamanho, "%s", codigo);
+    }
 }
 
 int exportar_agm(const ResultadoAGM *r, const char *txt_path,
                  const char *dot_path, const char *representacao) {
-    if (r == NULL || !criar_diretorio_output()) return 0;
-    FILE *txt = txt_path ? fopen(txt_path, "w") : NULL;
-    FILE *dot = dot_path ? fopen(dot_path, "w") : NULL;
+    if (r == NULL) return 0;
+    FILE *txt = txt_path ? abrir_arquivo_saida(txt_path) : NULL;
+    FILE *dot = dot_path ? abrir_arquivo_saida(dot_path) : NULL;
     if ((txt_path && txt == NULL) || (dot_path && dot == NULL)) {
         if (txt) fclose(txt);
         if (dot) fclose(dot);
@@ -177,16 +182,68 @@ int exportar_agm(const ResultadoAGM *r, const char *txt_path,
     }
 
     if (dot) {
-        fprintf(dot, "graph AGM {\n  label=\"AGM da expansao - %s\";\n", representacao);
-        fprintf(dot, "  labelloc=\"t\";\n  node [shape=ellipse];\n  NETWORK [shape=box, style=filled, fillcolor=lightgray];\n");
+        char bairros[AGM_MAX_VERTICES][32];
+        char ancoras_net[AGM_MAX_ARESTAS][32];
+        char ids_net[AGM_MAX_ARESTAS][32];
+        int qtd_bairros = 0;
+        int qtd_net = 0;
+        int tem_net_sem_ancora = 0;
+
         for (int i = 0; i < r->qtd_arestas; i++) {
             const ArestaAGM *a = &r->arestas[i];
-            fprintf(dot, "  \"%s\" -- \"%s\" [label=\"R$ %.2f | £ %.4f",
-                    a->codigo_origem, a->codigo_destino, a->custo_brl, a->custo_gbp);
-            if (a->ancora[0]) fprintf(dot, " | %s", a->ancora);
-            fprintf(dot, "\"];\n");
+            const char *pontas[2] = { a->codigo_origem, a->codigo_destino };
+            for (int p = 0; p < 2; p++) {
+                if (strcmp(pontas[p], "NETWORK") == 0) {
+                    if (a->ancora[0] != '\0') {
+                        if (adicionar_unico(ancoras_net, &qtd_net, AGM_MAX_ARESTAS, a->ancora)) {
+                            snprintf(ids_net[qtd_net - 1], 32, "NETWORK_%s", a->ancora);
+                        }
+                    } else {
+                        tem_net_sem_ancora = 1;
+                    }
+                } else {
+                    adicionar_unico(bairros, &qtd_bairros, AGM_MAX_VERTICES, pontas[p]);
+                }
+            }
         }
-        fprintf(dot, "}\n");
+
+        dot_iniciar_grafo(dot, "AGM", 0);
+
+        /* Nos dos bairros (apenas codigo) */
+        for (int i = 0; i < qtd_bairros; i++) {
+            dot_escrever_vertice_padrao(dot, bairros[i]);
+        }
+
+        /* Nos da NETWORK explicitando qual estacao-ancora da malha cada ponta representa */
+        for (int i = 0; i < qtd_net; i++) {
+            char rotulo[64];
+            snprintf(rotulo, sizeof(rotulo), "NETWORK (%s)", ancoras_net[i]);
+            dot_escrever_vertice_box(dot, ids_net[i], rotulo, "lightgray");
+        }
+        if (tem_net_sem_ancora) {
+            dot_escrever_vertice_box(dot, "NETWORK", "NETWORK", "lightgray");
+        }
+
+        fprintf(dot, "\n");
+        /* Arestas selecionadas pela AGM (menor custo) */
+        for (int i = 0; i < r->qtd_arestas; i++) {
+            const ArestaAGM *a = &r->arestas[i];
+            char orig[32];
+            char dest[32];
+            char rotulo[64];
+            id_no_agm(a->codigo_origem, a->ancora, orig, sizeof(orig));
+            id_no_agm(a->codigo_destino, a->ancora, dest, sizeof(dest));
+            snprintf(rotulo, sizeof(rotulo), "R$ %.2f bi", a->custo_brl);
+            dot_escrever_aresta(dot, orig, dest, 0, NULL, "black", rotulo);
+        }
+
+        /* Liga as diferentes pontas da NETWORK em linha tracejada para mostrar a malha existente */
+        for (int i = 0; i + 1 < qtd_net; i++) {
+            dot_escrever_aresta(dot, ids_net[i], ids_net[i + 1], 0,
+                                "dashed", "gray", "malha existente");
+        }
+
+        dot_finalizar_grafo(dot);
         fclose(dot);
     }
     return 1;

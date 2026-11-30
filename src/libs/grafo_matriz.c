@@ -1,5 +1,6 @@
 #include "../../include/grafo_matriz.h"
 #include "../../include/aux_functions.h"
+#include "../../include/exportacao_dot.h"
 #include<stdio.h>
 #include<stdlib.h>
 #include<string.h>
@@ -120,7 +121,7 @@ void exibir_matriz(GrafoMatriz* grafo){
 
 void imprimir_matriz(GrafoMatriz* grafo, char* output_path){
     if(!grafo)return;
-    FILE* fp = fopen(output_path,"w"); // "w" apaga o conteúdo anterior
+    FILE* fp = abrir_arquivo_saida(output_path); // "w" apaga o conteúdo anterior
     if(!fp){
         fprintf(stderr, "Erro ao abrir o arquivo %s", output_path);
         return;
@@ -150,50 +151,31 @@ void imprimir_matriz(GrafoMatriz* grafo, char* output_path){
 //Gera um arquivo no formato DOT, que o Graphviz transforma em imagem do grafo:
 
 void imprimir_matriz_dot(GrafoMatriz *grafo,char* output_path){
-
-    // fopen abre o arquivo em output_path e devolve um FILE*,
-    // o "identificador" usado depois por fprintf e fclose.
-    // Modo "w": escrita; cria o arquivo se não existir e APAGA
-    // o conteúdo se já existir.
-
     if(!grafo)return;
-    FILE* fp = fopen(output_path, "w");
+    FILE* fp = abrir_arquivo_saida(output_path);
     if(!fp) return;
-    int **verificador = (int**)calloc(grafo->qtd_estacoes, sizeof(int*));
-    if(!verificador)return;
+
+    dot_iniciar_grafo(fp, "GrafoMatriz", 0);
+    fprintf(fp, "  graph [overlap=prism, sep=\"+12\", K=2.0, repulsiveforce=2.0];\n");
+    // Declara os vértices usando apenas o código da estação
     for(int i = 0; i < grafo->qtd_estacoes; i++){
-        verificador[i] = (int*)calloc(grafo->qtd_estacoes,sizeof(int));
-        if(!verificador[i]){
-            for(int j = 0; j < i; j++){
-                free(verificador[j]);
-            }
-            free(verificador);
-            return;
-        }
-    }
-    fprintf(fp, "graph G1{\n");
-    // Declara os vértices (id da estação, desenhados como círculo)
-    for(int i = 0; i < grafo->qtd_estacoes; i++){
-        int vertice = grafo->dados_estacao[i]->id;
-        fprintf(fp, "\t%d [shape=\"circle\"]\n",vertice);
+        dot_escrever_vertice_padrao(fp, grafo->dados_estacao[i]->code);
     }
     fprintf(fp, "\n");
 
-    // Cada peso diferente de zero na matriz vira uma aresta
+    // Cada peso diferente de zero no triângulo superior vira uma aresta não-direcionada
     for(int i = 0; i < grafo->qtd_estacoes; i++){
-        for(int j = 0; j < grafo->qtd_estacoes; j++){
-            if(grafo->matriz[i][j] > 0 && verificador[i][j] == 0){
-                fprintf(fp, "\t%d -- %d\n", i+1, j+1);
-                verificador[j][i] = 1;
+        for(int j = i + 1; j < grafo->qtd_estacoes; j++){
+            if(grafo->matriz[i][j] > 0.0 || grafo->matriz[j][i] > 0.0){
+                dot_escrever_aresta(fp,
+                                    grafo->dados_estacao[i]->code,
+                                    grafo->dados_estacao[j]->code,
+                                    0, NULL, NULL, NULL);
             }
         }
     }
-    
-    fprintf(fp,"\n}");
-    for(int i = 0; i < grafo->qtd_estacoes; i++){
-        free(verificador[i]);
-    }
-    free(verificador);
+
+    dot_finalizar_grafo(fp);
     fclose(fp);
     return;
 }
@@ -391,10 +373,10 @@ InitMatrizResponse* inicializar_matriz(char* path_stations, char *path_edges){
 void exportar_estrutura_matriz(GrafoMatriz *grafo){
     if(grafo == NULL) return;
 
-    imprimir_matriz(grafo, "output/matriz.txt");
-    imprimir_matriz_dot(grafo, "output/grafo_sem_aresta_duplicada.dot");
+    imprimir_matriz(grafo, "output/matriz/estrutura/matriz.txt");
+    imprimir_matriz_dot(grafo, "output/matriz/estrutura/estrutura.dot");
 
     printf("\nEstrutura da matriz exportada para:\n");
-    printf("  output/matriz.txt\n");
-    printf("  output/grafo_sem_aresta_duplicada.dot\n");
+    printf("  output/matriz/estrutura/matriz.txt\n");
+    printf("  output/matriz/estrutura/estrutura.dot\n");
 }
