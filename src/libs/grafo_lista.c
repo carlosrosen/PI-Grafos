@@ -1,6 +1,7 @@
 #include "../../include/grafo_lista.h"
 #include "../../include/aux_functions.h"
 #include "../../include/exportacao_dot.h"
+#include "../../include/medicao.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,8 @@ No* get_station(No** stations, int stations_length, char *code);
 /* Inicializa e constrói a lista de adjacência
 do grafo a partir dos caminhos dos arquivos CSV*/
 GrafoLista* inicializar_grafo_lista(char* path_stations, char* path_edges){
+    double inicio = medicao_agora_ms();
+
     // Aloca memória para a estrutura principal do grafo
     GrafoLista* grafo = (GrafoLista *)malloc(sizeof(GrafoLista));
     if(grafo == NULL){
@@ -60,7 +63,10 @@ GrafoLista* inicializar_grafo_lista(char* path_stations, char* path_edges){
     grafo->arestas = array_arestas;
     grafo->qtd_no = stations_length;
     grafo->qtd_arestas = arestas_length;
-    
+
+    double tempo = medicao_agora_ms() - inicio;
+    size_t memoria = medicao_memoria_lista(grafo);
+    medicao_registrar("Carregamento do grafo", "lista", "estrutura", tempo, memoria);
     return grafo;
 }
 

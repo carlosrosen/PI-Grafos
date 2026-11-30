@@ -1,5 +1,6 @@
 #include "agm.h"
 #include "exportacao_dot.h"
+#include "medicao.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -109,6 +110,7 @@ static int carregar_expansao(const char *bairros_path, const char *tuneis_path,
 
 int executar_agm_lista(const char *bairros_path, const char *tuneis_path,
                        ResultadoAGM *resultado) {
+    double inicio = medicao_agora_ms();
     ArestaAGM arestas[AGM_MAX_ARESTAS];
     int n, m;
     if (resultado == NULL ||
@@ -117,12 +119,23 @@ int executar_agm_lista(const char *bairros_path, const char *tuneis_path,
     if (!criar_grafo_expansao_lista(&grafo, n, arestas, m)) return 0;
     int total = extrair_arestas_expansao_lista(&grafo, arestas);
     int sucesso = executar_kruskal_agm(arestas, n, total, resultado);
+
+    double tempo = medicao_agora_ms() - inicio;
+    size_t memoria = sizeof(GrafoExpansaoLista)
+                   + (size_t)m * sizeof(ArestaAGM)
+                   + (size_t)m * 2 * sizeof(VizinhoExpansao)
+                   + (size_t)m * sizeof(ArestaAGM)
+                   + (size_t)n * 2 * sizeof(int)
+                   + sizeof(ResultadoAGM);
+    medicao_registrar("AGM (Kruskal)", "lista", "agm", tempo, memoria);
+
     liberar_grafo_expansao_lista(&grafo);
     return sucesso;
 }
 
 int executar_agm_matriz(const char *bairros_path, const char *tuneis_path,
                         ResultadoAGM *resultado) {
+    double inicio = medicao_agora_ms();
     ArestaAGM arestas[AGM_MAX_ARESTAS];
     int n, m;
     if (resultado == NULL ||
@@ -131,6 +144,15 @@ int executar_agm_matriz(const char *bairros_path, const char *tuneis_path,
     if (!criar_grafo_expansao_matriz(&grafo, n, arestas, m)) return 0;
     int total = extrair_arestas_expansao_matriz(&grafo, arestas);
     int sucesso = executar_kruskal_agm(arestas, n, total, resultado);
+
+    double tempo = medicao_agora_ms() - inicio;
+    size_t memoria = sizeof(GrafoExpansaoMatriz)
+                   + (size_t)m * sizeof(ArestaAGM)
+                   + (size_t)m * sizeof(ArestaAGM)
+                   + (size_t)n * 2 * sizeof(int)
+                   + sizeof(ResultadoAGM);
+    medicao_registrar("AGM (Kruskal)", "matriz", "agm", tempo, memoria);
+
     liberar_grafo_expansao_matriz(&grafo);
     return sucesso;
 }

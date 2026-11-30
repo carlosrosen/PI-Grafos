@@ -388,14 +388,16 @@ static int executar_rota_personalizada(EstadoGrafos *estado){
     char codigo_destino[TAMANHO_CODIGO];
     int status;
 
-    status = ler_texto("\nEstacao de origem: ", codigo_origem, sizeof codigo_origem);
+    status = ler_texto("\nCodigo da estacao de origem (ex.: AAP): ",
+                       codigo_origem, sizeof codigo_origem);
     if (status < 0) return -1;
     if (status == 0){
         printf("Codigo de origem invalido.\n");
         return 0;
     }
 
-    status = ler_texto("Estacao de destino: ", codigo_destino, sizeof codigo_destino);
+    status = ler_texto("Codigo da estacao de destino (ex.: ABD): ",
+                       codigo_destino, sizeof codigo_destino);
     if (status < 0) return -1;
     if (status == 0){
         printf("Codigo de destino invalido.\n");
@@ -488,7 +490,7 @@ static void exportar_tudo_padrao(EstadoGrafos *estado){
         exportar_biconexos_padrao_matriz(estado->matriz);
     }
 
-    printf("\n--- [6/7] Dijkstra (melhor caminho padrao: AAP -> ABD) ---\n");
+    printf("\n--- [6/7] Dijkstra (melhor caminho padrao: AAP -> ABD) ---");
     if (estado->representacao == LISTA){
         exportar_dijkstra_padrao_lista(estado->lista);
     } else{
@@ -631,7 +633,14 @@ static int exportar_tudo_personalizado(EstadoGrafos *estado){
 /* ====================== Menus ====================== */
 
 static void exibir_menu_principal(Representacao representacao){
-    limpar_tela();
+    /* Mantem visivel o log de carregamento exibido antes do primeiro menu. */
+    static int primeira_exibicao = 1;
+    if (primeira_exibicao){
+        primeira_exibicao = 0;
+    } else{
+        limpar_tela();
+    }
+
     printf("\n============== ANALISE DA MALHA FERROVIARIA DO REINO UNIDO ==============\n");
     printf("Representacao atual: %s (pasta: output/%s/)\n\n",
            nome_representacao(representacao), pasta_representacao(representacao));

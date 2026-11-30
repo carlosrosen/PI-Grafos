@@ -1,6 +1,7 @@
 #include "pontes.h"
 #include "acesso_grafo.h"
 #include "exportacao_dot.h"
+#include "medicao.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -104,16 +105,36 @@ static ListaPontes *executar_pontes(const AcessoGrafo *acesso) {
     return pontes;
 }
 
+static size_t memoria_execucao_pontes(const AcessoGrafo *acesso, const ListaPontes *pontes) {
+    size_t memoria = sizeof(EstadoDFSPontes)
+                   + (size_t)acesso->qtd_vertices * 3 * sizeof(int)
+                   + sizeof(ListaPontes);
+    if (pontes != NULL) {
+        memoria += (size_t)pontes->capacidade * sizeof(Ponte);
+    }
+    return memoria;
+}
+
 ListaPontes *encontrar_pontes_lista(GrafoLista *grafo) {
     if (!grafo) return NULL;
+    double inicio = medicao_agora_ms();
     AcessoGrafo acesso = criar_acesso_lista(grafo);
-    return executar_pontes(&acesso);
+    ListaPontes *pontes = executar_pontes(&acesso);
+    double tempo = medicao_agora_ms() - inicio;
+    medicao_registrar("Pontes (Tarjan)", "lista", "pontes", tempo,
+                      memoria_execucao_pontes(&acesso, pontes));
+    return pontes;
 }
 
 ListaPontes *encontrar_pontes_matriz(GrafoMatriz *grafo) {
     if (!grafo) return NULL;
+    double inicio = medicao_agora_ms();
     AcessoGrafo acesso = criar_acesso_matriz(grafo);
-    return executar_pontes(&acesso);
+    ListaPontes *pontes = executar_pontes(&acesso);
+    double tempo = medicao_agora_ms() - inicio;
+    medicao_registrar("Pontes (Tarjan)", "matriz", "pontes", tempo,
+                      memoria_execucao_pontes(&acesso, pontes));
+    return pontes;
 }
 
 /* Escreve uma ponte no destino (stdout ou arquivo) no formato padrao. */

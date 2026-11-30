@@ -9,6 +9,7 @@ Projeto em C que modela a malha ferroviária do Reino Unido com grafos, usando d
 - **Topologia da malha:** identifica componentes biconexos, vértices de articulação e pontes.
 - **Melhor rota (Dijkstra):** calcula o caminho de menor tempo entre duas estações, considerando os tempos de baldeação.
 - **Planejamento de expansão (AGM/Kruskal):** seleciona as conexões de menor custo para expandir a malha e gera o grafo resultante em `.dot`.
+- **Métricas de execução:** após cada algoritmo, exibe no console o tempo de execução em milissegundos e a estimativa de memória do grafo.
 
 ## Estrutura de pastas
 
@@ -62,5 +63,5 @@ docker run --rm -it pi-grafos make
 
 ## Fonte dos dados
 
-A base de dados utilizada foi obtida no Kaggle:
+A base de dados utilizada foi obtida através da plataforma Kaggle:
 **UK Train Stations** — https://www.kaggle.com/datasets/bill2bill/uk-train-stations

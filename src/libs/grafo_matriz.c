@@ -1,6 +1,7 @@
 #include "../../include/grafo_matriz.h"
 #include "../../include/aux_functions.h"
 #include "../../include/exportacao_dot.h"
+#include "../../include/medicao.h"
 #include<stdio.h>
 #include<stdlib.h>
 #include<string.h>
@@ -28,6 +29,7 @@ InitMatrizResponse* inicializar_matriz(char* path_stations, char* path_edges);
 //Inicialização do GrafoMatriz 
 
 GrafoMatriz* inicializar_grafo_matriz(char* path_stations, char* path_edges){
+    double inicio = medicao_agora_ms();
 
     //Alocação de memória
     GrafoMatriz* grafo = (GrafoMatriz*)malloc(sizeof(GrafoMatriz));
@@ -93,6 +95,10 @@ GrafoMatriz* inicializar_grafo_matriz(char* path_stations, char* path_edges){
         // Grava o peso na posição [origem][destino].
         grafo->matriz[data->id_source][data->id_target] = data->peso;
     }
+
+    double tempo = medicao_agora_ms() - inicio;
+    size_t memoria = medicao_memoria_matriz(grafo);
+    medicao_registrar("Carregamento do grafo", "matriz", "estrutura", tempo, memoria);
     return grafo;
 }
 

@@ -1,6 +1,7 @@
 #include "grafo_biconexo.h"
 #include "acesso_grafo.h"
 #include "exportacao_dot.h"
+#include "medicao.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -176,17 +177,42 @@ static ResultadoBiconexo* executar_biconexos(const AcessoGrafo* acesso){
 
 // ============================ Entradas públicas ============================
 
+static size_t memoria_execucao_biconexos(const ResultadoBiconexo* resultado, int n){
+    if(resultado == NULL) return 0;
+
+    size_t memoria = sizeof(ResultadoBiconexo)
+                   + (size_t)n * 4 * sizeof(int)
+                   + 64 * sizeof(ArestaSimples);
+
+    for(int c = 0; c < resultado->qtd_componentes; c++){
+        memoria += sizeof(ComponenteBiconexo)
+                 + (size_t)resultado->componentes[c].qtd_arestas * sizeof(ArestaSimples);
+    }
+    return memoria;
+}
 
 ResultadoBiconexo* encontrar_biconexos_lista(GrafoLista* grafo){
     if(!grafo) return NULL;
+    double inicio = medicao_agora_ms();
     AcessoGrafo acesso = criar_acesso_lista(grafo);
-    return executar_biconexos(&acesso);
+    ResultadoBiconexo* resultado = executar_biconexos(&acesso);
+    double tempo = medicao_agora_ms() - inicio;
+    medicao_registrar("Tarjan (biconexos + articulacoes)", "lista",
+                      "biconexos", tempo,
+                      memoria_execucao_biconexos(resultado, acesso.qtd_vertices));
+    return resultado;
 }
 
 ResultadoBiconexo* encontrar_biconexos(GrafoMatriz* grafo){
     if(!grafo) return NULL;
+    double inicio = medicao_agora_ms();
     AcessoGrafo acesso = criar_acesso_matriz(grafo);
-    return executar_biconexos(&acesso);
+    ResultadoBiconexo* resultado = executar_biconexos(&acesso);
+    double tempo = medicao_agora_ms() - inicio;
+    medicao_registrar("Tarjan (biconexos + articulacoes)", "matriz",
+                      "biconexos", tempo,
+                      memoria_execucao_biconexos(resultado, acesso.qtd_vertices));
+    return resultado;
 }
 
 
