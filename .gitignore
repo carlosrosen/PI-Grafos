@@ -53,3 +53,24 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+#build.exe
+
+build
+
+# output files
+output/*
+output/lista.txt
+output/matriz.txt
+output/pontes_lista.txt
+output/pontes_matriz.txt
+output/biconexo_lista.txt
+output/biconexo_matriz.txt
+output/vertice_articulacao_lista.txt
+output/vertice_articulacao_matriz.txt
+output/dijkstra_lista.txt
+output/dijkstra_matriz.txt
+output/grafo_com_arestas_duplicadas.dot
+output/grafo_sem_aresta_duplicada.dot
+output/agm_lista.dot
+output/agm_matriz.dot
