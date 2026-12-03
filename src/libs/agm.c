@@ -192,12 +192,12 @@ int exportar_agm(const ResultadoAGM *r, const char *txt_path,
         fprintf(txt, "Arestas selecionadas: %d\n\n", r->qtd_arestas);
         for (int i = 0; i < r->qtd_arestas; i++) {
             const ArestaAGM *a = &r->arestas[i];
-            fprintf(txt, "%s -- %s: R$ %.2f bilhoes | £ %.4f bilhoes",
+            fprintf(txt, "%s -- %s: R$ %.2f bilhoes | GBP %.4f bilhoes",
                     a->codigo_origem, a->codigo_destino, a->custo_brl, a->custo_gbp);
             if (a->ancora[0]) fprintf(txt, " | ancora %s", a->ancora);
             fputc('\n', txt);
         }
-        fprintf(txt, "\nCusto total: R$ %.2f bilhoes | £ %.4f bilhoes\n",
+        fprintf(txt, "\nCusto total: R$ %.2f bilhoes | GBP %.4f bilhoes\n",
                 r->custo_total_brl, r->custo_total_gbp);
         fprintf(txt, "Status: %s\n", r->conectado ? "todos os bairros conectados" : "ha bairros impossiveis de conectar");
         fclose(txt);
@@ -274,7 +274,7 @@ int exportar_agm(const ResultadoAGM *r, const char *txt_path,
 void exibir_resultado_agm(const ResultadoAGM *r, const char *representacao) {
     printf("\n============== EXPANSAO DA MALHA (%s) ==============\n", representacao);
     printf("Arestas selecionadas:\n\n");
-    printf("#    Origem     Destino     Custo (R$ bi)  Custo (£ bi) Ancora\n");
+    printf("#    Origem     Destino     Custo (R$ bi)  Custo (GBP bi) Ancora\n");
     printf("---- ---------- ---------- -------------- -------------- --------\n");
     for (int i = 0; i < r->qtd_arestas; i++) {
         const ArestaAGM *a = &r->arestas[i];
@@ -283,7 +283,7 @@ void exibir_resultado_agm(const ResultadoAGM *r, const char *representacao) {
                a->ancora[0] ? a->ancora : "-");
     }
     printf("-----------------------------------------------------------------\n");
-    printf("Custo total minimo: R$ %.2f bilhoes | £ %.4f bilhoes\n",
+    printf("Custo total minimo: R$ %.2f bilhoes | GBP %.4f bilhoes\n",
            r->custo_total_brl, r->custo_total_gbp);
     if (!r->conectado)
         printf("Aviso: ha bairros impossiveis de conectar; resultado e uma floresta.\n");
