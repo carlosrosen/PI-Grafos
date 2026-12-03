@@ -325,7 +325,7 @@ ResultadoDijkstra *dijkstra_matriz(GrafoMatriz *grafo, int origem, int destino){
 static void escrever_resultado_lista(FILE *saida, GrafoLista *grafo, ResultadoDijkstra *resultado){
     if (saida == NULL || grafo == NULL || resultado == NULL) return;
 
-    fprintf(saida, "=== Rota ideal (lista de adjacencia) ===\n");
+    fprintf(saida, "============== ROTA IDEAL (lista de adjacencia) ==============\n");
 
     if (resultado->origem < 0 || resultado->origem >= (int)grafo->qtd_no || resultado->destino < 0 || resultado->destino >= (int)grafo->qtd_no){
         fprintf(saida, "Origem ou destino invalido.\n");
@@ -356,7 +356,7 @@ static void escrever_resultado_lista(FILE *saida, GrafoLista *grafo, ResultadoDi
 static void escrever_resultado_matriz(FILE *saida, GrafoMatriz *grafo, ResultadoDijkstra *resultado){
     if (saida == NULL || grafo == NULL || resultado == NULL) return;
 
-    fprintf(saida, "=== Rota ideal (matriz de adjacencia) ===\n");
+    fprintf(saida, "============== ROTA IDEAL (matriz de adjacencia) ==============\n");
 
     if (resultado->origem < 0 || resultado->origem >= grafo->qtd_estacoes || resultado->destino < 0 || resultado->destino >= grafo->qtd_estacoes){
         fprintf(saida, "Origem ou destino invalido.\n");
