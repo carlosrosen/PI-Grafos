@@ -20,7 +20,6 @@ PI-Grafos/
 ├── src/
 │   ├── main.c  # Menu e fluxo principal
 │   └── libs/   # Grafos, Dijkstra, topologia, AGM e utilidades
-├── spec/       # Testes das implementações
 ├── output/     # Arquivos gerados pelo programa
 ├── Dockerfile
 └── Makefile
@@ -35,12 +34,6 @@ make
 ```
 
 Esse comando compila o projeto e inicia o programa.
-
-Para executar os testes:
-
-```bash
-make testes
-```
 
 ## Docker
 
